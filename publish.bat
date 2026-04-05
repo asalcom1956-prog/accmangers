@@ -1,28 +1,31 @@
 @echo off
 chcp 65001 >nul
 echo =====================================
-echo    نظام الرفع والتحديث التلقائي
+echo    نظام بناء الـ EXE والرفع التلقائي
 echo =====================================
 echo.
 
-:: طلب رقم الإصدار من عندك
-set /p version="اكتب رقم الإصدار الجديد (مثلاً v1.0.1): "
+set /p version="اكتب رقم الإصدار الجديد (مثلاً v1.2): "
 
 echo.
-echo [1/4] جاري تجهيز الملفات...
-git add .
+echo [1/4] جاري تحويل البرنامج الى ملف EXE (قد يستغرق دقيقة)...
+pyinstaller --noconfirm --onefile --windowed --name "SalesSystem_Update" main.py
 
-echo [2/4] جاري حفظ التعديلات (Commit)...
+echo.
+echo [2/4] جاري حفظ الكود المصدري...
+git add .
 git commit -m "تحديث للإصدار %version%"
 
+echo.
 echo [3/4] جاري الرفع إلى مستودع GitHub...
 git push origin main
 
-echo [4/4] جاري إصدار التحديث (Release) للمستخدمين...
-gh release create %version% --title "الإصدار %version%" --notes "تم إضافة ميزات جديدة وتحسين الأداء."
+echo.
+echo [4/4] جاري اصدار التحديث (Release) ورفع ملف الـ EXE للمستخدمين...
+gh release create %version% "dist\SalesSystem_Update.exe" --title "الإصدار %version%" --notes "تم إضافة ميزات جديدة وتحسين الأداء."
 
 echo.
 echo =====================================
-echo ✅ تمت العملية بنجاح! التحديث جاهز للتحميل.
+echo ✅ تمت العملية بنجاح! ملف الـ EXE جاهز للتحميل الان بالموقع.
 echo =====================================
 pause
