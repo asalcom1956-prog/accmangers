@@ -101,10 +101,22 @@ class MainApp(ctk.CTk):
         self.show_login_screen()
 
     def on_closing(self):
-        if messagebox.askyesno("خروج", "هل تريد حقاً إغلاق البرنامج؟\nملاحظة: إبقاء البرنامج مفتوحاً يمنع الحاسبة من السكون."):
-            # إعادة وضع الطاقة للحالة الطبيعية عند الخروج
-            ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS)
-            self.destroy()
+        # تطلع رسالة التأكيد
+        if messagebox.askyesno("خروج", "هل تريد حقاً إغلاق البرنامج؟"):
+            try:
+                # نستخدم الرقم المباشر (0x80000000) بدل المتغير حتى نضمن ما يصير NameError
+                import ctypes
+                ctypes.windll.kernel32.SetThreadExecutionState(0x80000000) 
+            except:
+                pass
+            
+            # أوامر الإنهاء المتسلسل
+            self.quit()    # يوقف حلقة البرنامج الأساسية
+            self.destroy() # يحذف واجهة البرنامج من الذاكرة
+            
+            # الأمر القاضي (لقتل العملية من الويندوز فوراً)
+            import os
+            os._exit(0)
     # ================= دوال الدخول والتحديث التلقائي =================
     def show_login_screen(self):
         self.login_view = LoginView(self, on_login_success=self.start_update_check, fg_color=("gray95", "#17202A"))
