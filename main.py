@@ -119,7 +119,10 @@ class MainApp(ctk.CTk):
             os._exit(0)
     # ================= دوال الدخول والتحديث التلقائي =================
     def show_login_screen(self):
-        self.login_view = LoginView(self, on_login_success=self.start_update_check, fg_color=("gray95", "#17202A"))
+        self.login_view = LoginView(self, on_login_success=self.start_update_check, 
+                                   settings=self.app_settings, 
+                                   save_settings_callback=save_settings,
+                                   fg_color=("gray95", "#17202A"))
         self.login_view.grid(row=0, column=0, columnspan=2, sticky="nsew")
 
     def start_update_check(self):

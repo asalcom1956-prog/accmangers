@@ -1,54 +1,66 @@
 # ui/views/login_view.py
 import customtkinter as ctk
-from database.models import verify_login
+from tkinter import messagebox
 
 class LoginView(ctk.CTkFrame):
-    def __init__(self, master, on_login_success, **kwargs):
+    def __init__(self, master, on_login_success, settings, save_settings_callback, **kwargs):
         super().__init__(master, **kwargs)
         self.on_login_success = on_login_success
+        self.settings = settings
+        self.save_callback = save_settings_callback
 
-        # الإطار المركزي اللي راح يكون بنص الشاشة
-        self.center_frame = ctk.CTkFrame(self, width=450, height=500, corner_radius=20, fg_color=("#ffffff", "#212F3D"))
-        self.center_frame.place(relx=0.5, rely=0.5, anchor="center")
-        self.center_frame.pack_propagate(False) # حتى يحافظ على حجمه
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=1)
 
-        # أيقونة أو عنوان
-        ctk.CTkLabel(self.center_frame, text="🔒", font=("Arial", 60)).pack(pady=(40, 10))
-        ctk.CTkLabel(self.center_frame, text="نظام الإدارة الاحترافي", font=("Arial", 24, "bold"), text_color=("#2C3E50", "#ECF0F1")).pack(pady=(0, 30))
-
-        # حقول الإدخال
-        self.entry_user = ctk.CTkEntry(self.center_frame, width=300, height=45, placeholder_text="اسم المستخدم", font=("Arial", 16), justify="center")
-        self.entry_user.pack(pady=10)
-
-        self.entry_pass = ctk.CTkEntry(self.center_frame, width=300, height=45, placeholder_text="كلمة المرور", show="*", font=("Arial", 16), justify="center")
-        self.entry_pass.pack(pady=10)
-
-        # رسالة الخطأ (مخفية بالبداية)
-        self.lbl_error = ctk.CTkLabel(self.center_frame, text="", font=("Arial", 14), text_color="#E74C3C")
-        self.lbl_error.pack(pady=5)
-
-        # زر الدخول
-        self.btn_login = ctk.CTkButton(self.center_frame, text="تسجيل الدخول", font=("Arial", 18, "bold"), height=50, width=300, 
-                                       fg_color=("#3498DB", "#1F6AA5"), hover_color=("#2980B9", "#144870"), text_color="white", command=self.attempt_login)
-        self.btn_login.pack(pady=20)
-
-        # ربط زر الـ Enter بالكيبورد بدالة الدخول
-        self.entry_pass.bind("<Return>", lambda e: self.attempt_login())
-        self.entry_user.bind("<Return>", lambda e: self.attempt_login())
-
-    def attempt_login(self):
-        user = self.entry_user.get()
-        password = self.entry_pass.get()
-
-        if not user or not password:
-            self.lbl_error.configure(text="❌ يرجى إدخال اسم المستخدم وكلمة المرور")
-            return
-
-        is_valid, user_data = verify_login(user, password)
+        self.login_box = ctk.CTkFrame(self, width=400, corner_radius=15, fg_color=("#FFFFFF", "#2C3E50"))
+        self.login_box.grid(row=0, column=0, padx=20, pady=20)
         
-        if is_valid:
-            self.lbl_error.configure(text="✅ تم الدخول بنجاح!", text_color="#27ae60")
-            # استدعاء دالة بناء البرنامج اللي بملف main.py
-            self.after(500, self.on_login_success) 
+        self.title_label = ctk.CTkLabel(self.login_box, text="تسجيل الدخول", font=("Arial", 28, "bold"))
+        self.title_label.pack(pady=(30, 10), padx=50)
+
+        # حقل اسم المستخدم
+        self.username_entry = ctk.CTkEntry(self.login_box, placeholder_text="اسم المستخدم (admin)", font=("Arial", 16), height=45)
+        self.username_entry.pack(pady=10, fill="x", padx=40)
+
+        # حقل كلمة المرور
+        self.password_entry = ctk.CTkEntry(self.login_box, placeholder_text="كلمة المرور (admin)", font=("Arial", 16), height=45, show="*")
+        self.password_entry.pack(pady=10, fill="x", padx=40)
+
+        # زر تذكرني (Checkbox)
+        self.remember_var = ctk.BooleanVar(value=self.settings.get("remember_me", False))
+        self.remember_check = ctk.CTkCheckBox(self.login_box, text="تذكر بياناتي", variable=self.remember_var, font=("Arial", 14))
+        self.remember_check.pack(pady=5, padx=40, anchor="e")
+
+        # تعبئة البيانات تلقائياً إذا كانت محفوظة
+        if self.remember_var.get():
+            self.username_entry.insert(0, self.settings.get("saved_user", ""))
+            self.password_entry.insert(0, self.settings.get("saved_pass", ""))
+
+        self.login_button = ctk.CTkButton(self.login_box, text="دخول", font=("Arial", 18, "bold"), height=50, command=self.check_login)
+        self.login_button.pack(pady=(20, 30), fill="x", padx=40)
+
+        self.master.bind('<Return>', lambda event: self.check_login())
+
+    def check_login(self):
+        u = self.username_entry.get().strip().lower()
+        p = self.password_entry.get().strip().lower()
+
+        if (u == "admin" and p == "admin") or (u == "ادمن" and p == "ادمن"):
+            # إذا مأشر على "تذكرني"، نحفظ البيانات
+            if self.remember_var.get():
+                self.settings["remember_me"] = True
+                self.settings["saved_user"] = u
+                self.settings["saved_pass"] = p
+            else:
+                # إذا شال التأشير، نمسح البيانات المحفوظة
+                self.settings["remember_me"] = False
+                self.settings["saved_user"] = ""
+                self.settings["saved_pass"] = ""
+            
+            # حفظ التغييرات في ملف settings.json
+            self.save_callback(self.settings)
+            
+            self.master.unbind('<Return>')
+            self.on_login_success()
         else:
-            self.lbl_error.configure(text="❌ بيانات الدخول غير صحيحة", text_color="#E74C3C")
+            messagebox.showerror("خطأ", "بيانات الدخول غير صحيحة!")
