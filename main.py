@@ -117,7 +117,8 @@ class MainApp(ctk.CTk):
             # الأمر القاضي (لقتل العملية من الويندوز فوراً)
             import os
             os._exit(0)
-    # ================= دوال الدخول والتحديث التلقائي =================
+# ================= دالات الدخول والتحديث الاحترافية =================
+
     def show_login_screen(self):
         self.login_view = LoginView(self, on_login_success=self.start_update_check, 
                                    settings=self.app_settings, 
@@ -129,7 +130,8 @@ class MainApp(ctk.CTk):
         if hasattr(self, 'login_view'):
             self.login_view.destroy()
 
-        self.loading_label = ctk.CTkLabel(self, text="جاري التحقق من التحديثات...", font=("Arial", 24, "bold"), text_color="#3498DB")
+        # واجهة الانتظار الاحترافية
+        self.loading_label = ctk.CTkLabel(self, text="جاري فحص التحديثات من السيرفر...", font=("Arial", 22, "bold"), text_color="#3498DB")
         self.loading_label.place(relx=0.5, rely=0.5, anchor="center")
 
         threading.Thread(target=self.perform_update_check, daemon=True).start()
@@ -145,11 +147,7 @@ class MainApp(ctk.CTk):
                 
                 # المقارنة بين النسخة المحلية والنسخة على السيرفر
                 if latest_version and latest_version != self.current_version:
-                    download_url = None
-                    for asset in data.get("assets", []):
-                        if asset["name"].endswith(".exe"):
-                            download_url = asset["browser_download_url"]
-                            break
+                    download_url = next((a["browser_download_url"] for a in data.get("assets", []) if a["name"].endswith(".exe")), None)
                     
                     if download_url:
                         self.after(0, lambda: self.prompt_update(latest_version, download_url))
@@ -160,8 +158,17 @@ class MainApp(ctk.CTk):
             self.after(0, self.enter_main_app)
 
     def prompt_update(self, new_version, download_url):
-        if messagebox.askyesno("تحديث متاح", f"تم العثور على إصدار جديد ({new_version}).\nهل تريد التحديث الآن؟"):
-            self.loading_label.configure(text=f"جاري تحميل إصدار {new_version}... الرجاء الانتظار", text_color="#E74C3C")
+        if messagebox.askyesno("تحديث جديد متاح", f"تم العثور على إصدار جديد ({new_version}).\nهل تريد البدء بعملية التحديث الآن؟"):
+            self.loading_label.configure(text=f"جاري تحميل إصدار {new_version}...", text_color="#E74C3C")
+            
+            # إظهار شريط التحميل الاحترافي
+            self.update_progress = ctk.CTkProgressBar(self, width=400, height=20, corner_radius=10)
+            self.update_progress.place(relx=0.5, rely=0.6, anchor="center")
+            self.update_progress.set(0)
+
+            self.lbl_download_status = ctk.CTkLabel(self, text="جاري الاتصال... (0 MB / 0 MB)", font=("Arial", 14))
+            self.lbl_download_status.place(relx=0.5, rely=0.65, anchor="center")
+
             threading.Thread(target=self.download_and_apply_update, args=(download_url, new_version), daemon=True).start()
         else:
             self.enter_main_app()
@@ -175,12 +182,22 @@ class MainApp(ctk.CTk):
             bat_path = os.path.join(exe_dir, "update.bat")
             current_pid = os.getpid() 
 
+            # التحميل مع حساب النسبة المئوية
             response = requests.get(download_url, stream=True)
+            total_size = int(response.headers.get('content-length', 0))
+            downloaded_size = 0
+
             with open(new_exe_path, 'wb') as f:
                 for chunk in response.iter_content(chunk_size=8192):
-                    f.write(chunk)
+                    if chunk:
+                        f.write(chunk)
+                        downloaded_size += len(chunk)
+                        percent = downloaded_size / total_size
+                        # تحديث الواجهة فوراً
+                        self.after(0, lambda p=percent, d=downloaded_size, t=total_size: 
+                                   self.update_ui_progress(p, d, t))
 
-            # تأكد إن هذا الكود موجود داخل ملف main.py في دالة التحديث
+            # الكود السحري لملف الـ BAT لتجنب خطأ الـ DLL وقفل الملفات
             bat_content = f"""@echo off
 timeout /t 5 /nobreak > NUL
 taskkill /F /PID {current_pid} > NUL 2>&1
@@ -199,14 +216,22 @@ del "%~f0"
             os._exit(0)
 
         except Exception as e:
-            messagebox.showerror("خطأ", f"فشل التحديث: {e}")
+            messagebox.showerror("خطأ في التحديث", f"فشل تحميل التحديث: {e}")
             self.after(0, self.enter_main_app)
 
-    def enter_main_app(self):
-        if hasattr(self, 'loading_label'):
-            self.loading_label.destroy()
-        self.build_main_app_ui()
+    def update_ui_progress(self, percent, downloaded, total):
+        """تحديث شريط الحالة والنسبة المئوية"""
+        self.update_progress.set(percent)
+        d_mb = downloaded / (1024 * 1024)
+        t_mb = total / (1024 * 1024)
+        self.lbl_download_status.configure(text=f"{int(percent*100)}% تم تحميل ({d_mb:.1f} MB من أصل {t_mb:.1f} MB)")
 
+    def enter_main_app(self):
+        # تنظيف كل عناصر شاشة التحديث قبل الدخول
+        if hasattr(self, 'loading_label'): self.loading_label.destroy()
+        if hasattr(self, 'update_progress'): self.update_progress.destroy()
+        if hasattr(self, 'lbl_download_status'): self.lbl_download_status.destroy()
+        self.build_main_app_ui()
     # ================= بناء الواجهة الرئيسية =================
     def build_main_app_ui(self):
         self.sidebar_frame = ctk.CTkFrame(self, width=260, corner_radius=0, fg_color=("#E5E8E8", "#17202A"))
