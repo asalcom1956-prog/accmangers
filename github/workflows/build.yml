@@ -1,0 +1,37 @@
+name: Build and Release EXE
+
+on:
+  push:
+    tags:
+      - 'v*' # سيتم التفعيل فقط عندما ترفع "Tag" يبدأ بحرف v مثل v1.0.1
+
+jobs:
+  build:
+    runs-on: windows-latest # لأننا نريد ملف .exe للويندوز
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+
+    - name: Install dependencies
+      run: |
+        pip install pyinstaller
+        pip install -r requirements.txt # تثبيت مكتبات مشروعك
+
+    - name: Build EXE
+      run: |
+        pyinstaller --onefile --windowed main.py 
+        # ملاحظة: إذا كان عندك مجلد HTML/JS يجب إضافته هنا باستخدام --add-data
+
+    - name: Create Release
+      id: create_release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: dist/main.exe
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
