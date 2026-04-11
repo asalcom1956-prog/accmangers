@@ -9,6 +9,7 @@ import time
 import requests
 import customtkinter as ctk
 from tkinter import ttk, messagebox
+import ctypes  # للتعامل مع أوامر نظام الويندوز
 
 # استدعاء وحدات الواجهات وقواعد البيانات
 from database.models import init_db, get_cash_balance, get_due_installments
@@ -67,6 +68,10 @@ def save_settings(settings):
 # ================= الفئة الرئيسية للبرنامج =================
 class MainApp(ctk.CTk):
     def __init__(self):
+        # ثوابت منع وضع السكون وإطفاء الشاشة
+        ES_CONTINUOUS = 0x80000000
+        ES_SYSTEM_REQUIRED = 0x00000001
+        ES_DISPLAY_REQUIRED = 0x00000002
         super().__init__()
         
         # --- نظام النسخة الذكي ---
@@ -77,7 +82,11 @@ class MainApp(ctk.CTk):
         self.app_settings = load_settings()
         
         self.title(f"نظام إدارة المبيعات الاحترافي - {self.current_version}")
+        # منع الحاسبة من النوم أو إطفاء الشاشة أثناء عمل البرنامج
+        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED)
         
+        # ربط إغلاق البرنامج بدالة تأكيد (لمنع الشوت داون المفاجئ)
+        self.protocol("WM_DELETE_WINDOW", self.on_closing)
         # --- الفول سكرين المضبوط ---
         self.geometry("1300x750")
         self.after(100, lambda: self.state('zoomed')) 
@@ -91,6 +100,11 @@ class MainApp(ctk.CTk):
 
         self.show_login_screen()
 
+    def on_closing(self):
+        if messagebox.askyesno("خروج", "هل تريد حقاً إغلاق البرنامج؟\nملاحظة: إبقاء البرنامج مفتوحاً يمنع الحاسبة من السكون."):
+            # إعادة وضع الطاقة للحالة الطبيعية عند الخروج
+            ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS)
+            self.destroy()
     # ================= دوال الدخول والتحديث التلقائي =================
     def show_login_screen(self):
         self.login_view = LoginView(self, on_login_success=self.start_update_check, fg_color=("gray95", "#17202A"))
