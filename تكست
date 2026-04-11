@@ -3,3 +3,7 @@ git add .
 git commit -m "تصليح بعض الاخطاء"
 
 git push origin main
+
+
+
+pyinstaller --noconsole --onefile --add-data "index.html;." --add-data "style.css;." --add-data "script.js;." main.py
