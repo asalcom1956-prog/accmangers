@@ -12,7 +12,16 @@ def init_db():
         # --- جداول النظام ---
         cursor.execute('''CREATE TABLE IF NOT EXISTS company_funds (id INTEGER PRIMARY KEY AUTOINCREMENT, fund_name TEXT UNIQUE NOT NULL, balance REAL DEFAULT 0)''')
         cursor.execute("INSERT OR IGNORE INTO company_funds (id, fund_name, balance) VALUES (1, 'الصندوق الرئيسي', 0)")
-        
+        # ابحث عن هذا السطر وعدله بس
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE,  -- التأكد من وجود UNIQUE هنا
+                purchase_price REAL DEFAULT 0.0,
+                sale_price REAL DEFAULT 0.0,
+                quantity INTEGER DEFAULT 0
+            )
+        ''')
         cursor.execute('''CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, category TEXT NOT NULL, imei TEXT UNIQUE, cost_price REAL NOT NULL, selling_price REAL NOT NULL, stock INTEGER NOT NULL)''')
         cursor.execute('''CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, full_name TEXT UNIQUE NOT NULL, phone TEXT, address TEXT, balance REAL DEFAULT 0)''')
         cursor.execute('''CREATE TABLE IF NOT EXISTS purchase_invoices (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_number TEXT UNIQUE NOT NULL, account_id INTEGER, invoice_date TEXT, payment_method TEXT, total_amount REAL, FOREIGN KEY(account_id) REFERENCES accounts(id))''')
