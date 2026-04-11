@@ -42,7 +42,6 @@ class InstallmentSalesView(ctk.CTkFrame):
 
     def show_step_1_account_selection(self):
         self.clear_content()
-        ctk.CTkLabel(self.content_frame, text="الخطوة 1: اختيار الزبون (المقسط)", font=("Arial", 24, "bold"), text_color=("#c0392b", "#e74c3c")).pack(pady=20)
         self.entry_search = ctk.CTkEntry(self.content_frame, placeholder_text="اكتب اسم الزبون للبحث...", width=400, font=("Arial", 16))
         self.entry_search.pack(pady=10)
         self.entry_search.bind("<KeyRelease>", self.on_account_search_type)
@@ -102,10 +101,7 @@ class InstallmentSalesView(ctk.CTkFrame):
 
         # --- الجزء 2: الرأس وبيانات الكفيل (ثابت بالأعلى) ---
         header_frame = ctk.CTkFrame(self.content_frame, fg_color=("gray85", "#2b2b2b"))
-        header_frame.pack(side="top", fill="x", pady=(0, 5))
-        
-        ctk.CTkLabel(header_frame, text=f"فاتورة أقساط | الزبون: {self.selected_account_name}", font=("Arial", 18, "bold"), text_color=("#c0392b", "#e74c3c")).pack(pady=5)
-        
+        header_frame.pack(side="top", fill="x", pady=(0, 5))        
         info_frame = ctk.CTkFrame(header_frame, fg_color="transparent")
         info_frame.pack(fill="x", padx=20, pady=5)
         
@@ -121,11 +117,6 @@ class InstallmentSalesView(ctk.CTkFrame):
         ctk.CTkLabel(info_frame, text="اسم الكفيل:").grid(row=0, column=1, padx=10)
         self.entry_guarantor = ctk.CTkEntry(info_frame, width=200, placeholder_text="الاسم الثلاثي للكفيل")
         self.entry_guarantor.grid(row=0, column=0, padx=10)
-        
-        ctk.CTkLabel(info_frame, text="رقم الفاتورة:").grid(row=1, column=3, padx=10, pady=5)
-        ctk.CTkLabel(info_frame, text=self.current_invoice_number, font=("Arial", 12, "bold")).grid(row=1, column=2, padx=10, pady=5)
-        ctk.CTkLabel(info_frame, text="الحالة:").grid(row=1, column=1, padx=10)
-        ctk.CTkLabel(info_frame, text="بيع بالتقسيط", font=("Arial", 12, "bold"), text_color="#e74c3c").grid(row=1, column=0, padx=10)
 
         # --- الجزء 3: منطقة البحث عن المواد ---
         search_area = ctk.CTkFrame(self.content_frame, fg_color="transparent")

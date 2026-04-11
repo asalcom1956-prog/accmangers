@@ -33,9 +33,6 @@ class FinancialTransactionsView(ctk.CTkFrame):
 
     def show_step_1_account_selection(self):
         self.clear_content()
-        lbl_title = ctk.CTkLabel(self.content_frame, text="الخطوة 1: اختيار الشخص (زبون أو مورد)", font=("Arial", 24, "bold"), text_color="#f39c12")
-        lbl_title.pack(pady=20)
-
         self.entry_search = ctk.CTkEntry(self.content_frame, placeholder_text="اكتب اسم الشخص للبحث...", width=400, font=("Arial", 16))
         self.entry_search.pack(pady=10)
         self.entry_search.bind("<KeyRelease>", self.on_account_search_type)
@@ -71,7 +68,6 @@ class FinancialTransactionsView(ctk.CTkFrame):
 
         header = ctk.CTkFrame(self.content_frame, fg_color="#2b2b2b")
         header.pack(fill="x", pady=10)
-        ctk.CTkLabel(header, text=f"تنظيم سند مالي لـ: {self.selected_account_name}", font=("Arial", 18, "bold"), text_color="#f39c12").pack(pady=15)
 
         form_frame = ctk.CTkFrame(self.content_frame, fg_color="transparent")
         form_frame.pack(pady=20)

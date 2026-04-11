@@ -133,7 +133,6 @@ class PurchaseView(ctk.CTkFrame):
 
     def show_step_1_account_selection(self):
         self.clear_content()
-        ctk.CTkLabel(self.content_frame, text="الخطوة 1: اختيار المورد / الحساب", font=("Arial", 24, "bold"), text_color=("#27ae60", "#2ecc71")).pack(pady=20)
         self.entry_search = ctk.CTkEntry(self.content_frame, placeholder_text="اكتب اسم الشخص للبحث...", width=400, font=("Arial", 16))
         self.entry_search.pack(pady=10)
         self.entry_search.bind("<KeyRelease>", self.on_account_search_type)
@@ -197,10 +196,7 @@ class PurchaseView(ctk.CTkFrame):
 
         # --- الجزء 2: الرأس (ثابت في الأعلى) ---
         header_frame = ctk.CTkFrame(self.content_frame, fg_color=("gray85", "#2b2b2b"))
-        header_frame.pack(side="top", fill="x", pady=(0, 5))
-        
-        ctk.CTkLabel(header_frame, text=f"فاتورة شراء | المورد: {self.selected_account_name}", font=("Arial", 18, "bold"), text_color=("#27ae60", "#2ecc71")).pack(pady=5)
-        
+        header_frame.pack(side="top", fill="x", pady=(0, 5))        
         info_frame = ctk.CTkFrame(header_frame, fg_color="transparent")
         info_frame.pack(fill="x", padx=20, pady=5)
         ctk.CTkLabel(info_frame, text="التاريخ والوقت:").grid(row=0, column=3, padx=10)
@@ -209,9 +205,9 @@ class PurchaseView(ctk.CTkFrame):
         self.entry_date.grid(row=0, column=2, padx=10)
         ctk.CTkLabel(info_frame, text="رقم الفاتورة:").grid(row=0, column=1, padx=10)
         ctk.CTkEntry(info_frame, textvariable=ctk.StringVar(value=self.current_invoice_number), state="disabled", width=150).grid(row=0, column=0, padx=10)
-        ctk.CTkLabel(info_frame, text="نوع الدفع:").grid(row=1, column=3, padx=10, pady=5)
+        ctk.CTkLabel(info_frame, text="نوع الدفع:").grid(row=0, column=4, padx=10, pady=5)
         self.payment_type = ctk.CTkComboBox(info_frame, values=["آجل (على الحساب)", "نقد (الصندوق)"])
-        self.payment_type.grid(row=1, column=2, padx=10, pady=5)
+        self.payment_type.grid(row=0, column=5, padx=10, pady=5)
 
         # --- الجزء 3: منطقة البحث عن المواد (ثابتة تحت الرأس) ---
         if not self.view_mode:

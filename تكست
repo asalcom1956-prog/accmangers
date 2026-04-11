@@ -10,3 +10,5 @@ pyinstaller --noconsole --onefile --add-data "index.html;." --add-data "style.cs
 
 
 pyinstaller --noconsole --onefile main.py
+
+3D2F-2D9E 

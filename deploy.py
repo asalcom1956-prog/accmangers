@@ -59,7 +59,7 @@ def main():
     run_command(["git", "push"])
 
     # 5. إنشاء ريليس (Release) ورفع الـ EXE
-    print(f"📦 جاري رفع الملف إلى GITHUB REALEASE...")
+    print(f"📦 UPDATING TO GITHUB REALEASE...")
     run_command([
         "gh", "release", "create", new_v, 
         f"dist/{EXE_NAME}", 
