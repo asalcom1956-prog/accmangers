@@ -28,10 +28,10 @@ def increment_version(version):
     return 'v' + '.'.join(parts)
 
 def run_command(command):
-    print(f"--- جاري تنفيذ: {' '.join(command)} ---")
+    print(f"--- Progress: {' '.join(command)} ---")
     result = subprocess.run(command, shell=True)
     if result.returncode != 0:
-        print("❌ فشل تنفيذ الأمر!")
+        print("❌ ERROR: فشل تنفيذ الأمر!")
         exit(1)
 
 def main():
@@ -43,11 +43,11 @@ def main():
         curr_v = f.read().strip()
     
     new_v = increment_version(curr_v)
-    print(f"🚀 التحديث من {curr_v} إلى {new_v}")
+    print(f"🚀 UPDATING {curr_v} إلى {new_v}")
 
-    # 2. بناء ملف الـ EXE
-    # نستخدم نفس الأمر اللي تعودت عليه
-    run_command(["pyinstaller", "--noconsole", "--onefile", MAIN_FILE])
+    # 2. بناء ملف الـ EXE مع تنظيف الملفات المؤقتة
+    # أضفنا --clean لضمان بناء نسخة خالية من مخلفات البناء القديمة
+    run_command(["pyinstaller", "--noconsole", "--onefile", "--clean", MAIN_FILE])
 
     # 3. تحديث ملف النسخة محلياً
     with open(VERSION_FILE, "w") as f:
@@ -55,20 +55,19 @@ def main():
 
     # 4. رفع الكود للكيت هاب (Git Push)
     run_command(["git", "add", "."])
-    run_command(["git", "commit", "-m", f"تحديث تلقائي للإصدار {new_v}"])
+    run_command(["git", "commit", "-m", f"update to {new_v}"])
     run_command(["git", "push"])
 
     # 5. إنشاء ريليس (Release) ورفع الـ EXE
-    print(f"📦 جاري رفع الملف إلى ريليس كيت هاب...")
-    # الأمر النهائي لإنشاء ريليس ورفع الملف الموجود في مجلد dist
+    print(f"📦 جاري رفع الملف إلى GITHUB REALEASE...")
     run_command([
         "gh", "release", "create", new_v, 
         f"dist/{EXE_NAME}", 
-        "--title", f"إصدار {new_v}", 
-        "--notes", "تحديث تلقائي للنظام المحاسبي"
+        "--title", f"Version {new_v}", 
+        "--notes", f"تحديث تلقائي للنظام المحاسبي - إصدار {new_v}"
     ])
 
-    print(f"✅ تم كل شيء بنجاح! النسخة الجديدة {new_v} الآن على السيرفر.")
+    print(f"✅ DONE {new_v} ON SERVER")
 
 if __name__ == "__main__":
     main()

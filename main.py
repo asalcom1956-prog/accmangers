@@ -180,14 +180,15 @@ class MainApp(ctk.CTk):
                 for chunk in response.iter_content(chunk_size=8192):
                     f.write(chunk)
 
-            # --- الكود السحري: ملف الـ BAT يقوم بتحديث ملف النسخة أيضاً ---
+            # تأكد إن هذا الكود موجود داخل ملف main.py في دالة التحديث
             bat_content = f"""@echo off
-timeout /t 2 /nobreak > NUL
-taskkill /PID {current_pid} /F > NUL 2>&1
-timeout /t 1 /nobreak > NUL
+timeout /t 5 /nobreak > NUL
+taskkill /F /PID {current_pid} > NUL 2>&1
+taskkill /F /IM "{os.path.basename(current_exe)}" > NUL 2>&1
 echo {new_version} > "{VERSION_FILE}"
-del "{os.path.basename(current_exe)}"
+del /f /q "{os.path.basename(current_exe)}"
 ren "{new_exe_name}" "{os.path.basename(current_exe)}"
+timeout /t 2 /nobreak > NUL
 start "" "{os.path.basename(current_exe)}"
 del "%~f0"
 """
