@@ -6,7 +6,7 @@ import os
 import threading
 import requests
 import webbrowser
-
+import sys
 from ui.views.login_view import LoginView
 from ui.views.purchase_view import PurchaseView
 from ui.views.sales_view import SalesView
@@ -22,7 +22,15 @@ FONT_BUTTON = ("Arial", 16, "bold")
 FONT_BALANCE = ("Arial", 20, "bold")
 FONT_TITLE = ("Arial", 22, "bold")
 SETTINGS_FILE = "settings.json"
+def resource_path(relative_path):
+    """ هذه الدالة تجلب المسار الصحيح للملف سواء بالحاسبة مالتك أو بعد التحويل الى exe """
+    try:
+        # PyInstaller يحفظ الملفات هنا
+        base_path = sys._MEIPASS
+    except Exception:
+        base_path = os.path.abspath(".")
 
+    return os.path.join(base_path, relative_path)
 def load_settings():
     if os.path.exists(SETTINGS_FILE):
         try:
