@@ -22,6 +22,19 @@ from ui.views.inventory_audit_view import InventoryAuditView
 from ui.views.closings_view import ClosingsView
 from ui.views.financial_transactions_view import FinancialTransactionsView
 
+# ================= إدارة نسخة البرنامج تلقائياً =================
+VERSION_FILE = "version.txt"
+
+def get_local_version():
+    """يقرأ رقم الإصدار من ملف خارجي لضمان عدم تكرار التحديث"""
+    if os.path.exists(VERSION_FILE):
+        try:
+            with open(VERSION_FILE, "r") as f:
+                return f.read().strip()
+        except:
+            pass
+    return "v1.0.0"  # النسخة الافتراضية إذا لم يوجد الملف
+
 # ================= الثوابت والإعدادات =================
 FONT_BUTTON = ("Arial", 16, "bold")
 FONT_BALANCE = ("Arial", 20, "bold")
@@ -56,18 +69,16 @@ class MainApp(ctk.CTk):
     def __init__(self):
         super().__init__()
         
-        # --- إعدادات النظام والتحديثات ---
-        self.current_version = "v1.0.0"
+        # --- نظام النسخة الذكي ---
+        self.current_version = get_local_version()
         self.github_repo = "asalcom1956-prog/accmangers" 
         
         init_db()
         self.app_settings = load_settings()
         
-        # إعدادات الشاشة الأساسية
         self.title(f"نظام إدارة المبيعات الاحترافي - {self.current_version}")
         
-        # --- التعديل الذهبي للفول سكرين ---
-        # نحدد حجم ابتدائي ثم نطلب التكبير بعد 100 ملي ثانية لضمان الاستجابة
+        # --- الفول سكرين المضبوط ---
         self.geometry("1300x750")
         self.after(100, lambda: self.state('zoomed')) 
 
@@ -89,20 +100,21 @@ class MainApp(ctk.CTk):
         if hasattr(self, 'login_view'):
             self.login_view.destroy()
 
-        self.loading_label = ctk.CTkLabel(self, text="جاري الاتصال بالسيرفر والتحقق من التحديثات...", font=("Arial", 24, "bold"), text_color="#3498DB")
+        self.loading_label = ctk.CTkLabel(self, text="جاري التحقق من التحديثات...", font=("Arial", 24, "bold"), text_color="#3498DB")
         self.loading_label.place(relx=0.5, rely=0.5, anchor="center")
 
-        threading.Thread(target=self.perform_update_check, args=(False,), daemon=True).start()
+        threading.Thread(target=self.perform_update_check, daemon=True).start()
 
-    def perform_update_check(self, is_retry=False):
+    def perform_update_check(self):
         try:
             url = f"https://api.github.com/repos/{self.github_repo}/releases/latest"
-            response = requests.get(url, timeout=5)
+            response = requests.get(url, timeout=10)
 
             if response.status_code == 200:
                 data = response.json()
                 latest_version = data.get("tag_name", "")
                 
+                # المقارنة بين النسخة المحلية والنسخة على السيرفر
                 if latest_version and latest_version != self.current_version:
                     download_url = None
                     for asset in data.get("assets", []):
@@ -113,32 +125,24 @@ class MainApp(ctk.CTk):
                     if download_url:
                         self.after(0, lambda: self.prompt_update(latest_version, download_url))
                         return
-                    else:
-                        self.after(0, self.enter_main_app)
-                        return
-                else:
-                    self.after(0, self.enter_main_app)
-                    return
-            else:
-                raise Exception("Server Error")
 
-        except Exception as e:
-            if not is_retry:
-                time.sleep(2)
-                self.perform_update_check(is_retry=True)
-            else:
-                self.after(0, self.enter_main_app)
+            self.after(0, self.enter_main_app)
+        except Exception:
+            self.after(0, self.enter_main_app)
 
     def prompt_update(self, new_version, download_url):
-        messagebox.showinfo("تحديث هام", f"تم العثور على تحديث جديد ({new_version}).\nسيتم تحديث البرنامج الآن، يرجى الانتظار...")
-        self.loading_label.configure(text="جاري تحميل التحديث الجديد... الرجاء عدم إغلاق البرنامج", text_color="#E74C3C")
-        threading.Thread(target=self.download_and_apply_update, args=(download_url,), daemon=True).start()
+        if messagebox.askyesno("تحديث متاح", f"تم العثور على إصدار جديد ({new_version}).\nهل تريد التحديث الآن؟"):
+            self.loading_label.configure(text=f"جاري تحميل إصدار {new_version}... الرجاء الانتظار", text_color="#E74C3C")
+            threading.Thread(target=self.download_and_apply_update, args=(download_url, new_version), daemon=True).start()
+        else:
+            self.enter_main_app()
 
-    def download_and_apply_update(self, download_url):
+    def download_and_apply_update(self, download_url, new_version):
         try:
             current_exe = sys.executable 
             exe_dir = os.path.dirname(current_exe)
-            new_exe_path = os.path.join(exe_dir, "main_new.exe")
+            new_exe_name = "main_new.exe"
+            new_exe_path = os.path.join(exe_dir, new_exe_name)
             bat_path = os.path.join(exe_dir, "update.bat")
             current_pid = os.getpid() 
 
@@ -147,12 +151,14 @@ class MainApp(ctk.CTk):
                 for chunk in response.iter_content(chunk_size=8192):
                     f.write(chunk)
 
+            # --- الكود السحري: ملف الـ BAT يقوم بتحديث ملف النسخة أيضاً ---
             bat_content = f"""@echo off
 timeout /t 2 /nobreak > NUL
 taskkill /PID {current_pid} /F > NUL 2>&1
 timeout /t 1 /nobreak > NUL
+echo {new_version} > "{VERSION_FILE}"
 del "{os.path.basename(current_exe)}"
-ren "main_new.exe" "{os.path.basename(current_exe)}"
+ren "{new_exe_name}" "{os.path.basename(current_exe)}"
 start "" "{os.path.basename(current_exe)}"
 del "%~f0"
 """
@@ -163,7 +169,7 @@ del "%~f0"
             os._exit(0)
 
         except Exception as e:
-            messagebox.showerror("خطأ", f"فشل تحميل التحديث: {e}")
+            messagebox.showerror("خطأ", f"فشل التحديث: {e}")
             self.after(0, self.enter_main_app)
 
     def enter_main_app(self):
