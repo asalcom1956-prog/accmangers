@@ -1732,6 +1732,9 @@
    'D:\\باثيون\\برنامج محاسبي متكامل '
    'جاري\\ui\\views\\account_statement_view.py',
    'PYMODULE'),
+  ('ui.views.backup_view',
+   'D:\\باثيون\\برنامج محاسبي متكامل جاري\\ui\\views\\backup_view.py',
+   'PYMODULE'),
   ('ui.views.closings_view',
    'D:\\باثيون\\برنامج محاسبي متكامل جاري\\ui\\views\\closings_view.py',
    'PYMODULE'),

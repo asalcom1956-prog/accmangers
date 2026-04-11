@@ -7,6 +7,9 @@ import webbrowser
 import subprocess
 import time
 import requests
+import shutil
+import glob
+from datetime import datetime
 import customtkinter as ctk
 from tkinter import ttk, messagebox
 import ctypes  # للتعامل مع أوامر نظام الويندوز
@@ -22,6 +25,7 @@ from ui.views.account_balances_view import AccountBalancesView
 from ui.views.inventory_audit_view import InventoryAuditView
 from ui.views.closings_view import ClosingsView
 from ui.views.financial_transactions_view import FinancialTransactionsView
+from ui.views.backup_view import BackupView  # استدعاء واجهة النسخ الاحتياطي الجديدة
 
 # ================= إدارة نسخة البرنامج تلقائياً =================
 VERSION_FILE = "version.txt"
@@ -103,8 +107,28 @@ class MainApp(ctk.CTk):
     def on_closing(self):
         # تطلع رسالة التأكيد
         if messagebox.askyesno("خروج", "هل تريد حقاً إغلاق البرنامج؟"):
+            
+            # --- التعديل: أخذ نسخة احتياطية صامتة قبل الخروج ---
             try:
-                # نستخدم الرقم المباشر (0x80000000) بدل المتغير حتى نضمن ما يصير NameError
+                backup_dir = "Backups"
+                if not os.path.exists(backup_dir):
+                    os.makedirs(backup_dir)
+                
+                timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
+                db_path = resource_path("accounting_system.db")
+                
+                if os.path.exists(db_path):
+                    shutil.copy2(db_path, os.path.join(backup_dir, f"AutoBackup_{timestamp}.db"))
+                
+                # تنظيف ذكي: الاحتفاظ بآخر 30 نسخة فقط حتى لا تمتلئ الحاسبة
+                backups = sorted(glob.glob(os.path.join(backup_dir, "AutoBackup_*.db")), key=os.path.getmtime)
+                while len(backups) > 30:
+                    os.remove(backups.pop(0))
+            except Exception:
+                pass # تجاوز في حال فشل النسخ لضمان إغلاق البرنامج
+            
+            # --- إعادة وضع الطاقة للحالة الطبيعية ---
+            try:
                 import ctypes
                 ctypes.windll.kernel32.SetThreadExecutionState(0x80000000) 
             except:
@@ -115,10 +139,9 @@ class MainApp(ctk.CTk):
             self.destroy() # يحذف واجهة البرنامج من الذاكرة
             
             # الأمر القاضي (لقتل العملية من الويندوز فوراً)
-            import os
             os._exit(0)
-# ================= دالات الدخول والتحديث الاحترافية =================
 
+    # ================= دالات الدخول والتحديث الاحترافية =================
     def show_login_screen(self):
         self.login_view = LoginView(self, on_login_success=self.start_update_check, 
                                    settings=self.app_settings, 
@@ -145,7 +168,6 @@ class MainApp(ctk.CTk):
                 data = response.json()
                 latest_version = data.get("tag_name", "")
                 
-                # المقارنة بين النسخة المحلية والنسخة على السيرفر
                 if latest_version and latest_version != self.current_version:
                     download_url = next((a["browser_download_url"] for a in data.get("assets", []) if a["name"].endswith(".exe")), None)
                     
@@ -193,7 +215,6 @@ class MainApp(ctk.CTk):
                         f.write(chunk)
                         downloaded_size += len(chunk)
                         percent = downloaded_size / total_size
-                        # تحديث الواجهة فوراً
                         self.after(0, lambda p=percent, d=downloaded_size, t=total_size: 
                                    self.update_ui_progress(p, d, t))
 
@@ -220,18 +241,17 @@ del "%~f0"
             self.after(0, self.enter_main_app)
 
     def update_ui_progress(self, percent, downloaded, total):
-        """تحديث شريط الحالة والنسبة المئوية"""
         self.update_progress.set(percent)
         d_mb = downloaded / (1024 * 1024)
         t_mb = total / (1024 * 1024)
         self.lbl_download_status.configure(text=f"{int(percent*100)}% تم تحميل ({d_mb:.1f} MB من أصل {t_mb:.1f} MB)")
 
     def enter_main_app(self):
-        # تنظيف كل عناصر شاشة التحديث قبل الدخول
         if hasattr(self, 'loading_label'): self.loading_label.destroy()
         if hasattr(self, 'update_progress'): self.update_progress.destroy()
         if hasattr(self, 'lbl_download_status'): self.lbl_download_status.destroy()
         self.build_main_app_ui()
+
     # ================= بناء الواجهة الرئيسية =================
     def build_main_app_ui(self):
         self.sidebar_frame = ctk.CTkFrame(self, width=260, corner_radius=0, fg_color=("#E5E8E8", "#17202A"))
@@ -240,6 +260,7 @@ del "%~f0"
         self.logo_label = ctk.CTkLabel(self.sidebar_frame, text="القائمة الرئيسية", font=FONT_TITLE, text_color=("#2C3E50", "#ECF0F1"))
         self.logo_label.pack(pady=30, padx=20)
 
+        # التعديل: إضافة زر النسخ الاحتياطي للقائمة
         self.menu_buttons = [
             ("فاتورة مبيع (عادي)", self.open_sales_invoice),
             ("فاتورة مبيع (أقساط)", self.open_installment_invoice),
@@ -248,12 +269,13 @@ del "%~f0"
             ("كشف حساب تفصيلي", self.open_account_statement),
             ("كشف أرصدة الحسابات", self.open_account_balances),
             ("جرد المستودع", self.open_inventory_audit),
-            ("الختاميات والأرباح", self.open_closings)
+            ("الختاميات والأرباح", self.open_closings),
+            ("النسخ الاحتياطي 💾", self.open_backup_view)
         ]
 
         for text, command in self.menu_buttons:
-            btn_color = ("#e74c3c", "#c0392b") if "أقساط" in text else ("#3498DB", "#1F6AA5")
-            hover_color = ("#c0392b", "#922b21") if "أقساط" in text else ("#2980B9", "#144870")
+            btn_color = ("#e74c3c", "#c0392b") if "أقساط" in text else ("#f39c12", "#d68910") if "النسخ" in text else ("#3498DB", "#1F6AA5")
+            hover_color = ("#c0392b", "#922b21") if "أقساط" in text else ("#d68910", "#b9770e") if "النسخ" in text else ("#2980B9", "#144870")
             btn = ctk.CTkButton(self.sidebar_frame, text=text, command=command, font=FONT_BUTTON, height=45, corner_radius=8, fg_color=btn_color, hover_color=hover_color, text_color="white")
             btn.pack(fill="x", padx=15, pady=6)
 
@@ -381,6 +403,12 @@ del "%~f0"
     def open_closings(self): 
         self.clear_main_content()
         self.current_view = ClosingsView(self.main_view, go_back_callback=self.show_default_view, fg_color="transparent")
+        self.current_view.pack(fill="both", expand=True)
+
+    # --- دالة مسار النسخ الاحتياطي ---
+    def open_backup_view(self):
+        self.clear_main_content()
+        self.current_view = BackupView(self.main_view, go_back_callback=self.show_default_view, fg_color="transparent")
         self.current_view.pack(fill="both", expand=True)
 
 if __name__ == "__main__":
